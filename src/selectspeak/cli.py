@@ -216,6 +216,45 @@ def cmd_config(args, cfg) -> int:
     return 0
 
 
+def cmd_key(args, cfg) -> int:
+    import getpass
+
+    from selectspeak import keys
+
+    if args.action == "delete":
+        print("Deleted." if keys.delete(args.provider) else "No stored key.")
+        return 0
+    # Prompt without echo; piping is supported so scripts never need the key on the command line.
+    key = getpass.getpass(f"API key for {args.provider}: ") if sys.stdin.isatty() else sys.stdin.readline()
+    if not key.strip():
+        print("No key entered.", file=sys.stderr)
+        return 1
+    try:
+        keys.set(args.provider, key)
+    except Exception as e:
+        print(f"Could not store the key in the OS keychain ({e}). Use the environment variable instead.")
+        return 1
+    print(f"Stored in the OS keychain. Restart selectspeak to use {args.provider}.")
+    return 0
+
+
+def cmd_providers(args, cfg) -> int:
+    from selectspeak import keys
+    from selectspeak.engines.cloud import resolve_spec
+    from selectspeak.engines.presets import PRESETS
+
+    configured = cfg.get("providers") or {}
+    print(f"{'provider':<14} {'key':<5} {'env var':<24} description")
+    for name in [*PRESETS, *(n for n in configured if n not in PRESETS)]:
+        spec = resolve_spec(name, configured.get(name, {}), PRESETS)
+        needs = spec.get("needs_key", True)
+        has = "n/a" if not needs else ("yes" if keys.get(name, spec.get("api_key_env")) else "no")
+        origin = "" if name in PRESETS else " (custom)"
+        print(f"{name:<14} {has:<5} {spec.get('api_key_env') or '-':<24} {spec.get('label', name)}{origin}")
+    print("\nAdd a key: selectspeak key set <provider>. Custom providers: see docs/providers.md.")
+    return 0
+
+
 def cmd_autostart(args, cfg) -> int:
     from selectspeak import autostart
 
@@ -295,6 +334,11 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--init", action="store_true", help="write a commented default config if none exists")
     s.add_argument("--edit", action="store_true", help="create if needed and open in an editor")
     s.set_defaults(fn=cmd_config)
+    s = sub.add_parser("key", help="store or delete a cloud provider's API key in the OS keychain")
+    s.add_argument("action", choices=["set", "delete"])
+    s.add_argument("provider", help="provider name, e.g. openai (see `selectspeak providers`)")
+    s.set_defaults(fn=cmd_key)
+    sub.add_parser("providers", help="list cloud providers and whether each has a key").set_defaults(fn=cmd_providers)
     s = sub.add_parser("autostart", help="start selectspeak when you log in")
     s.add_argument("action", choices=["on", "off", "status"])
     s.set_defaults(fn=cmd_autostart)

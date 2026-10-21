@@ -4,14 +4,14 @@ build-backend = "hatchling.build"
 
 [project]
 name = "selectspeak"
-version = "0.1.0"
+version = "0.2.0"
 description = "Select text anywhere on your desktop and hear it read aloud with natural, local, open-source voices."
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
 requires-python = ">=3.10"
 authors = [{ name = "Sandeep Rawat" }]
-keywords = ["tts", "text-to-speech", "accessibility", "kokoro", "piper", "screen-reader", "speed-reading"]
+keywords = ["tts", "text-to-speech", "accessibility", "kokoro", "piper", "elevenlabs", "azure", "google-tts", "screen-reader", "speed-reading"]
 classifiers = [
   "Development Status :: 4 - Beta",
   "Environment :: MacOS X",
@@ -35,6 +35,7 @@ dependencies = [
   "pystray>=0.19",
   "Pillow>=10.0",
   "pywebview>=5.0",
+  "keyring>=24",
   "tomli>=2.0; python_version < '3.11'",
 ]
 

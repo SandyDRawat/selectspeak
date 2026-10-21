@@ -62,6 +62,29 @@ enabled = true
 [engines.system]
 enabled = true
 # macOS uses `say`, Linux uses `espeak-ng` (or `espeak`), Windows uses SAPI via PowerShell.
+
+# Cloud providers. Built-in ones (`selectspeak providers` lists them) switch on by themselves once
+# you store a key with `selectspeak key set <provider>`. Keys go to the OS keychain, never here.
+# Override a built-in, e.g. pick another model:
+# [providers.openai]
+# vars = { model = "gpt-4o-mini-tts" }
+#
+# Reuse a preset for any compatible service, e.g. a self-hosted OpenAI-compatible server:
+# [providers.local-openai]
+# preset = "openai"
+# label = "My server"
+# url = "http://localhost:8880/v1/audio/speech"
+# needs_key = false
+#
+# Or describe a provider from scratch (docs/providers.md explains every key):
+# [providers.mytts]
+# label = "My TTS"
+# url = "https://api.example.com/v1/speak"
+# headers = { Authorization = "Bearer {api_key}" }
+# body = { text = "{text}", voice = "{voice}", format = "wav" }
+# audio_format = "wav"
+# voices = ["narrator", "calm"]
+# api_key_env = "MYTTS_API_KEY"
 """
 
 SPEEDS = [0.75, 1.0, 1.25, 1.5, 1.75, 2.0, 2.25, 2.5, 2.75, 3.0, 3.5, 4.0]

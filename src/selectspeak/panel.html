@@ -9,10 +9,6 @@
   .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px; margin-bottom:10px; }
   .lbl { display:block; color:var(--muted); font-size:11px; text-transform:uppercase; letter-spacing:.04em; margin-bottom:6px; }
   .row { display:flex; gap:8px; align-items:center; }
-  .seg { display:flex; border:1px solid var(--line); border-radius:7px; overflow:hidden; }
-  .seg button { flex:1; border:0; border-radius:0; background:transparent; }
-  .seg button + button { border-left:1px solid var(--line); }
-  .seg button.on { background:var(--accent); color:#fff; }
   button, select, textarea { font:inherit; color:var(--fg); background:var(--bg); border:1px solid var(--line); border-radius:7px; padding:6px 10px; }
   button { cursor:pointer; }
   button:focus-visible, select:focus-visible, textarea:focus-visible, .switch:focus-visible, input:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
@@ -40,8 +36,8 @@
   <div class="card status" role="status" aria-live="polite"><span class="dot" id="dot"></span><span id="statusText">Connecting…</span></div>
 
   <div class="card">
-    <span class="lbl" id="engineLbl">Engine</span>
-    <div class="seg" id="engine" role="radiogroup" aria-labelledby="engineLbl"></div>
+    <label class="lbl" for="engine">Engine</label>
+    <select id="engine" style="width:100%"></select>
     <div class="hint" id="missing"></div>
   </div>
 
@@ -77,16 +73,10 @@ const post = (path, body) => fetch(path, {
 }).then(r => r.json()).then(apply).catch(() => offline());
 let state = null, sig = "";
 
-function el(tag, props, text) { const e = document.createElement(tag); Object.assign(e, props); if (text) e.textContent = text; return e; }
 
 function render() {
   const s = state.settings, engine = state.engines.find(e => e.name === s.engine);
-  $("engine").replaceChildren(...state.engines.map(e => {
-    const b = el("button", {role: "radio", className: e.name === s.engine ? "on" : ""}, e.label);
-    b.setAttribute("aria-checked", e.name === s.engine);
-    b.onclick = () => post("/api/settings", {engine: e.name});
-    return b;
-  }));
+  $("engine").replaceChildren(...state.engines.map(e => new Option(e.label, e.name, false, e.name === s.engine)));
   const miss = Object.entries(state.unavailable || {});
   $("missing").textContent = miss.length ? "Not available: " + miss.map(([n, why]) => `${n} (${why})`).join("; ") : "";
   $("voice").replaceChildren(...(engine ? engine.voices : []).map(v => new Option(v.label, v.id, false, v.id === s.voice)));
@@ -106,6 +96,7 @@ function apply(st) {
 function offline() { $("dot").className = "dot err"; $("statusText").textContent = "Not running. Start it with: selectspeak run"; }
 function poll() { fetch("/api/state").then(r => r.json()).then(apply).catch(offline); }
 
+$("engine").onchange = e => post("/api/settings", {engine: e.target.value});
 $("voice").onchange = e => post("/api/settings", {voice: e.target.value}).then(() => $("preview").click());
 $("speed").oninput = e => $("speedVal").textContent = e.target.value + "x";
 $("speed").onchange = e => post("/api/settings", {speed: parseFloat(e.target.value)});

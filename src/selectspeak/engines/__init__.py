@@ -61,4 +61,14 @@ def load_engines(config: dict, data_dir: Path) -> tuple[dict[str, Engine], dict[
         except Exception as e:  # a broken plugin must not take the app down
             log.exception("engine %s failed to load", ep.name)
             errors[ep.name] = f"{type(e).__name__}: {e}"
+
+    from selectspeak.engines.cloud import load_providers
+
+    cloud, cloud_errors = load_providers(config, data_dir)
+    for name, engine in cloud.items():
+        if name in engines:
+            errors[name] = "name clashes with a local engine; rename the provider"
+        else:
+            engines[name] = engine
+    errors.update(cloud_errors)
     return engines, errors

@@ -15,8 +15,11 @@ selectspeak's own code is MIT licensed. It does not bundle any model files; `sel
 | [pystray](https://github.com/moses-palmer/pystray) | Tray icon | LGPL-3.0 |
 | [pywebview](https://github.com/r0x0r/pywebview) | Panel window | BSD-3-Clause |
 | [pyperclip](https://github.com/asweigart/pyperclip) | Clipboard | BSD-3-Clause |
+| [keyring](https://github.com/jaraco/keyring) | Storing API keys in the OS keychain | MIT |
 | [platformdirs](https://github.com/tox-dev/platformdirs) | Config and data folders | MIT |
 | [NumPy](https://numpy.org) | Audio arrays | BSD-3-Clause |
 | [Pillow](https://python-pillow.org) | Tray icon image | MIT-CMU |
+
+Cloud providers are third-party services with their own terms and pricing; selectspeak only sends them requests with your key.
 
 If you redistribute selectspeak together with the optional GPL components, for example in a bundled installer, the combined distribution must meet the GPL's terms.

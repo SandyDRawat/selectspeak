@@ -2,18 +2,17 @@
 
 from __future__ import annotations
 
-import io
 import os
 import re
 import shutil
 import subprocess
 import sys
 import tempfile
-import wave
 from pathlib import Path
 
 import numpy as np
 
+from selectspeak.audio import read_wav
 from selectspeak.engines import Engine, EngineUnavailable, Voice
 
 # macOS novelty voices that are no use for reading.
@@ -56,15 +55,6 @@ PS_SPEAK = (
 
 def _run(args: list[str], **kw) -> subprocess.CompletedProcess:
     return subprocess.run(args, capture_output=True, check=True, timeout=120, creationflags=NO_WINDOW, **kw)
-
-
-def read_wav(data: bytes) -> tuple[np.ndarray, int]:
-    with wave.open(io.BytesIO(data)) as w:
-        sr, ch, width, frames = w.getframerate(), w.getnchannels(), w.getsampwidth(), w.readframes(w.getnframes())
-    if width != 2:
-        raise ValueError(f"unsupported sample width {width}")
-    samples = np.frombuffer(frames, dtype="<i2").astype(np.float32) / 32768.0
-    return (samples.reshape(-1, ch).mean(axis=1) if ch > 1 else samples), sr
 
 
 class SystemEngine(Engine):

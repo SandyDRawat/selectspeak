@@ -9,6 +9,11 @@ def isolated_dirs(tmp_path, monkeypatch):
     """Never read or write the real user's config and state."""
     monkeypatch.setenv("SELECTSPEAK_CONFIG_DIR", str(tmp_path / "config"))
     monkeypatch.setenv("SELECTSPEAK_DATA_DIR", str(tmp_path / "data"))
+    monkeypatch.setenv("PYTHON_KEYRING_BACKEND", "keyring.backends.null.Keyring")  # never touch the real keychain
+    from selectspeak.engines.presets import PRESETS
+
+    for spec in PRESETS.values():  # a developer's real API keys must not switch providers on in tests
+        monkeypatch.delenv(spec.get("api_key_env", ""), raising=False)
 
 
 class FakeEngine(Engine):

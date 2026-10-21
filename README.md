@@ -14,11 +14,12 @@ Highlight a paragraph in a browser, PDF, e-book, editor or terminal, press a hot
 - **Auto-read mode**: turn it on and whatever you select is read immediately.
 - **Natural local voices**: [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) by default (28 English voices, US and UK). Runs faster than real time on an ordinary laptop CPU.
 - **Speed from 0.75x to 4x**, adjustable from the panel or with hotkeys.
-- **Three engines, more by plugin**: Kokoro, [Piper](https://github.com/OHF-Voice/piper1-gpl) (hundreds of voices in 40+ languages), and your operating system's own voices.
+- **Three local engines, more by plugin**: Kokoro, [Piper](https://github.com/OHF-Voice/piper1-gpl) (hundreds of voices in 40+ languages), and your operating system's own voices.
+- **Cloud voices with your own API key**: Azure, Google Cloud, Gemini, ElevenLabs, Cartesia, Deepgram and OpenAI are built in. Any other HTTP text-to-speech API can be added in the config file without code. Keys live in your OS keychain.
 - **Add voices without code**: blend Kokoro voices into new ones, or drop Piper voice files into a folder.
 - **Control panel and tray icon**: pick engine, voice and speed, stop playback, toggle auto-read.
 - **Starts quickly, stops instantly**: text is spoken sentence by sentence while the next sentence is prepared, and Stop takes effect within 0.1 seconds.
-- **Private**: everything runs locally. The control server listens on `127.0.0.1` only and rejects requests from web pages.
+- **Private by default**: local engines never touch the network. The control server listens on `127.0.0.1` only and rejects requests from web pages.
 
 ## Install
 
@@ -122,6 +123,17 @@ See [docs/voices.md](docs/voices.md) for details. In short:
 - **Add Piper voices** with `selectspeak download piper <name>`, or copy any `<name>.onnx` plus `<name>.onnx.json` into the Piper voices folder. Browse and listen at [rhasspy.github.io/piper-samples](https://rhasspy.github.io/piper-samples/).
 - **Add a whole new engine** as a Python package. It needs one class and one entry point; see [docs/engines.md](docs/engines.md).
 
+## Cloud voices
+
+```bash
+selectspeak providers             # what's built in, and which have keys
+selectspeak key set azure         # store a key in the OS keychain (prompted, not echoed)
+```
+
+The provider then appears in the panel. Approximate prices per million characters (October 2026): Azure Neural ~$15 (0.5M free each month), Google Neural2 ~$16 (1M free), Gemini Flash-Lite TTS ~$10, ElevenLabs Flash ~$40. Each sentence is fetched once and cached, and speed is applied locally, so changing speed doesn't cost more. Text you read with a cloud voice is sent to that provider.
+
+[docs/providers.md](docs/providers.md) covers setup for each provider, a price comparison, and how to add any other service: services that copy OpenAI's API in a few lines, and any HTTP API with a small config block.
+
 ## How it works
 
 ```
@@ -142,6 +154,7 @@ See [docs/voices.md](docs/voices.md) for details. In short:
 - **No sound on Linux**: `sudo apt install libportaudio2`, then check `selectspeak doctor` shows an audio device.
 - **Auto-read triggers on window drags**: it only reads when something was actually selected, so nothing is spoken. If it bothers you, use the hotkey instead.
 - **Clipboard images disappear on macOS/Windows**: reading a selection goes through the clipboard, and only text is restored afterwards.
+- **A cloud provider is missing from the panel**: run `selectspeak providers` to check it has a key, and `selectspeak doctor` for its error.
 - **Port 5111 is taken**: set another `port` under `[server]`.
 
 ## Contributing

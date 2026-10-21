@@ -1,8 +1,53 @@
-"""Pitch-preserving time stretch (WSOLA) for engines whose own speed control tops out too early."""
+"""Audio helpers: decoding provider responses, and a pitch-preserving time stretch (WSOLA)."""
 
 from __future__ import annotations
 
+import io
+import shutil
+import subprocess
+import wave
+
 import numpy as np
+
+
+def read_wav(data: bytes) -> tuple[np.ndarray, int]:
+    """16-bit PCM WAV bytes -> (mono float32, sample rate)."""
+    with wave.open(io.BytesIO(data)) as w:
+        sr, ch, width = w.getframerate(), w.getnchannels(), w.getsampwidth()
+        frames = w.readframes(w.getnframes())
+    if width != 2:
+        raise ValueError(f"unsupported WAV sample width {width * 8} bits; use 16-bit")
+    samples = np.frombuffer(frames, dtype="<i2").astype(np.float32) / 32768.0
+    return (samples.reshape(-1, ch).mean(axis=1) if ch > 1 else samples), sr
+
+
+def read_pcm16(data: bytes) -> np.ndarray:
+    """Raw little-endian 16-bit mono PCM -> float32."""
+    return np.frombuffer(data[: len(data) // 2 * 2], dtype="<i2").astype(np.float32) / 32768.0
+
+
+def decode_with_ffmpeg(data: bytes, sr: int = 24000) -> tuple[np.ndarray, int]:
+    """Any compressed format (mp3, ogg, ...) -> float32, using ffmpeg if it is installed."""
+    ffmpeg = shutil.which("ffmpeg")
+    if not ffmpeg:
+        raise RuntimeError("this provider returns compressed audio; install ffmpeg or request wav/pcm output")
+    out = subprocess.run(
+        [ffmpeg, "-loglevel", "error", "-i", "pipe:0", "-f", "s16le", "-ac", "1", "-ar", str(sr), "pipe:1"],
+        input=data,
+        capture_output=True,
+        check=True,
+        timeout=60,
+    ).stdout
+    return read_pcm16(out), sr
+
+
+def decode(data: bytes, fmt: str, sample_rate: int = 24000) -> tuple[np.ndarray, int]:
+    """Decode audio bytes. `fmt` is wav, pcm16, or anything ffmpeg understands (mp3, ogg...)."""
+    if data[:4] == b"RIFF" or fmt == "wav":  # a WAV header wins over the declared format
+        return read_wav(data)
+    if fmt == "pcm16":
+        return read_pcm16(data), sample_rate
+    return decode_with_ffmpeg(data, sample_rate)
 
 
 def time_stretch(x: np.ndarray, rate: float, sr: int) -> np.ndarray:
