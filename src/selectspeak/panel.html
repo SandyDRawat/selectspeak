@@ -2,14 +2,14 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>selectspeak</title>
 <style>
-  :root { --bg:#f5f5f7; --card:#fff; --fg:#1d1d1f; --muted:#6e6e73; --line:#d2d2d7; --accent:#0a84ff; --stop:#ff3b30; --ok:#30d158; --warn:#ff9f0a; }
+  :root { --bg:#f5f5f7; --card:#fff; --fg:#1d1d1f; --muted:#6e6e73; --line:#d2d2d7; --accent:#0a84ff; --stop:#ff3b30; --ok:#30d158; --warn:#ff9f0a; --r-card:10px; --r-btn:7px; --r-dot:50%; --r-toggle:11px; --r-knob:50%; }
   @media (prefers-color-scheme: dark) { :root { --bg:#1c1c1e; --card:#2c2c2e; --fg:#f5f5f7; --muted:#98989d; --line:#3a3a3c; } }
   * { box-sizing:border-box; }
   body { margin:0; padding:14px; background:var(--bg); color:var(--fg); font:13px -apple-system, "Segoe UI", system-ui, sans-serif; }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px; margin-bottom:10px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:var(--r-card); padding:12px; margin-bottom:10px; }
   .lbl { display:block; color:var(--muted); font-size:11px; text-transform:uppercase; letter-spacing:.04em; margin-bottom:6px; }
   .row { display:flex; gap:8px; align-items:center; }
-  button, select, textarea { font:inherit; color:var(--fg); background:var(--bg); border:1px solid var(--line); border-radius:7px; padding:6px 10px; }
+  button, select, textarea { font:inherit; color:var(--fg); background:var(--bg); border:1px solid var(--line); border-radius:var(--r-btn); padding:6px 10px; }
   button { cursor:pointer; }
   button:focus-visible, select:focus-visible, textarea:focus-visible, .switch:focus-visible, input:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
   select { flex:1; min-width:0; }
@@ -17,7 +17,7 @@
   input[type=range] { flex:1; accent-color:var(--accent); }
   .speed { font-variant-numeric:tabular-nums; font-weight:600; width:48px; text-align:right; }
   .status { display:flex; align-items:center; gap:8px; }
-  .dot { width:9px; height:9px; border-radius:50%; background:var(--muted); flex:none; }
+  .dot { width:9px; height:9px; border-radius:var(--r-dot); background:var(--muted); flex:none; }
   .dot.live { background:var(--ok); animation:pulse 1s infinite; }
   .dot.err { background:var(--warn); }
   @keyframes pulse { 50% { opacity:.35; } }
@@ -26,11 +26,12 @@
   #stop { background:var(--stop); color:#fff; border-color:var(--stop); }
   #stop:disabled { opacity:.4; cursor:default; }
   .toggle { display:flex; justify-content:space-between; align-items:center; gap:12px; }
-  .switch { width:38px; height:22px; border-radius:11px; background:var(--line); position:relative; cursor:pointer; transition:.15s; flex:none; border:0; padding:0; }
-  .switch::after { content:""; position:absolute; top:2px; left:2px; width:18px; height:18px; border-radius:50%; background:#fff; transition:.15s; }
+  .switch { width:38px; height:22px; border-radius:var(--r-toggle); background:var(--line); position:relative; cursor:pointer; transition:.15s; flex:none; border:0; padding:0; }
+  .switch::after { content:""; position:absolute; top:2px; left:2px; width:18px; height:18px; border-radius:var(--r-knob); background:#fff; transition:.15s; }
   .switch[aria-checked=true] { background:var(--ok); } .switch[aria-checked=true]::after { left:18px; }
   .hint { color:var(--muted); font-size:11px; margin-top:6px; }
   #missing:empty { display:none; }
+  body.square { --r-card:0; --r-btn:0; --r-dot:0; --r-toggle:0; --r-knob:0; }
 </style></head>
 <body>
   <div class="card status" role="status" aria-live="polite"><span class="dot" id="dot"></span><span id="statusText">Connecting…</span></div>
@@ -54,6 +55,11 @@
   <div class="card toggle">
     <div><div id="autoLbl">Auto-read on select</div><div class="hint">Reads whatever you highlight</div></div>
     <button class="switch" id="auto" role="switch" aria-checked="false" aria-labelledby="autoLbl"></button>
+  </div>
+
+  <div class="card toggle">
+    <div><div id="radiusLbl">Square corners</div><div class="hint">Disable border radius</div></div>
+    <button class="switch" id="square" role="switch" aria-checked="false" aria-labelledby="radiusLbl"></button>
   </div>
 
   <div class="card">
@@ -83,6 +89,8 @@ function render() {
   $("speed").value = s.speed;
   $("speedVal").textContent = s.speed + "x";
   $("auto").setAttribute("aria-checked", s.auto_read);
+  document.body.classList.toggle("square", !!s.square_corners);
+  $("square").setAttribute("aria-checked", s.square_corners);
 }
 
 function apply(st) {
@@ -101,6 +109,7 @@ $("voice").onchange = e => post("/api/settings", {voice: e.target.value}).then((
 $("speed").oninput = e => $("speedVal").textContent = e.target.value + "x";
 $("speed").onchange = e => post("/api/settings", {speed: parseFloat(e.target.value)});
 $("auto").onclick = () => post("/api/settings", {auto_read: !state.settings.auto_read});
+$("square").onclick = () => post("/api/settings", {square_corners: !state.settings.square_corners});
 $("preview").onclick = () => post("/api/speak", {text: "This is how I sound when I read to you."});
 $("read").onclick = () => { const t = $("text").value.trim(); post(t ? "/api/speak" : "/api/read-clipboard", t ? {text: t} : {}); };
 $("stop").onclick = () => post("/api/stop");

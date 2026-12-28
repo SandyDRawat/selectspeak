@@ -139,6 +139,7 @@ class State:
     voice: str
     speed: float
     auto_read: bool = False
+    square_corners: bool = False
 
     _lock = threading.Lock()
 
@@ -152,6 +153,7 @@ class State:
             for k in ("engine", "voice", "speed", "auto_read"):
                 if k in saved:
                     setattr(state, k, saved[k])
+            state.square_corners = bool(saved.get("square_corners", False))
         except (OSError, ValueError):
             pass
         state.speed = clamp_speed(state.speed)
