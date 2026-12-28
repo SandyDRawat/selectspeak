@@ -63,6 +63,8 @@ class App:
         if "auto_read" in patch and bool(patch["auto_read"]) != s.auto_read:
             s.auto_read = bool(patch["auto_read"])
             self.on_auto_change(s.auto_read)
+        if "square_corners" in patch and bool(patch["square_corners"]) != s.square_corners:
+            s.square_corners = bool(patch["square_corners"])
         s.save()
 
 
